@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b0f3a">
+<meta name="description" content="قنديل البحر الخالد بالواقع المعزز: يطلع لك من كاميرا الجوال ويعرّف عن نفسه.">
+<link rel="icon" href="data:,">
+<title>قنديل البحر الخالد | واقع معزز</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#060a2e;color:#fff;
+  font-family:"Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,system-ui,sans-serif}
+#cam,#gl{position:fixed;inset:0;width:100%;height:100%}
+#cam{object-fit:cover;background:radial-gradient(circle at 50% 30%,#1b4f9c 0,#14206b 50%,#070a2e 100%)}
+#gl{touch-action:none}
+#frame{position:fixed;inset:calc(70px + env(safe-area-inset-top)) 18px calc(170px + env(safe-area-inset-bottom));pointer-events:none}
+#frame i{position:absolute;width:34px;height:34px;border:3px solid rgba(255,255,255,.75)}
+#frame i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0;border-radius:12px 0 0 0}
+#frame i:nth-child(2){top:0;right:0;border-left:0;border-bottom:0;border-radius:0 12px 0 0}
+#frame i:nth-child(3){bottom:0;left:0;border-right:0;border-top:0;border-radius:0 0 0 12px}
+#frame i:nth-child(4){bottom:0;right:0;border-left:0;border-top:0;border-radius:0 0 12px 0}
+#top{position:fixed;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:center;pointer-events:none}
+#chip{background:rgba(20,16,70,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(190,170,255,.35);
+  border-radius:999px;padding:8px 16px;font-size:15px;font-weight:700}
+#note{position:fixed;top:calc(56px + env(safe-area-inset-top));left:16px;right:16px;text-align:center;font-size:13px;line-height:1.5;
+  color:#ffd9f2;text-shadow:0 1px 4px #000;pointer-events:none}
+#cap{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));margin:auto;max-width:560px;min-height:64px;
+  background:rgba(20,16,70,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid rgba(190,170,255,.35);border-radius:20px;padding:12px 18px;font-size:19px;line-height:1.65;text-align:center;
+  display:flex;align-items:center;justify-content:center;transition:opacity .35s}
+#cap.dim{opacity:.55}
+#bar{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}
+.btn{min-height:48px;border:0;border-radius:999px;padding:12px 24px;font-weight:700;font-size:17px;font-family:inherit;color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,#4a7bff,#9b4dff);box-shadow:0 6px 22px rgba(130,90,255,.5)}
+.btn.ghost{background:rgba(255,255,255,.14);box-shadow:none;border:1px solid rgba(255,255,255,.28)}
+.btn:focus-visible{outline:3px solid #9fd8ff;outline-offset:3px}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;text-align:center;padding:28px;
+  background:radial-gradient(circle at 50% 35%,rgba(110,90,255,.6) 0,rgba(24,22,100,.92) 45%,#060a2e 100%);z-index:5}
+#start h1{font-size:clamp(30px,8vw,46px);line-height:1.15;font-weight:900}
+#start p{font-size:17px;opacity:.92;max-width:380px;line-height:1.6}
+#start small{font-size:13px;opacity:.72;max-width:360px;line-height:1.6}
+#hero{width:130px;height:160px;filter:drop-shadow(0 0 18px rgba(170,140,255,.8))}
+#hero .b{animation:pulse 1.7s ease-in-out infinite;transform-origin:65px 60px}
+@keyframes pulse{0%,100%{transform:scale(1,1)}30%{transform:scale(.92,1.05)}}
+@media (prefers-reduced-motion:reduce){#hero .b{animation:none}}
+</style>
+</head>
+<body>
+<video id="cam" playsinline muted autoplay></video>
+<canvas id="gl"></canvas>
+<div id="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div id="top"><div id="chip">🪼 قنديل البحر الخالد</div></div>
+<div id="note"></div>
+<div id="cap">اضغط على القنديل عشان يعيد كلامه</div>
+<div id="bar">
+  <button class="btn" id="replay">🔁 أعيدي الشرح</button>
+  <button class="btn ghost" id="mute">🔊 الصوت</button>
+</div>
+<audio id="nar" preload="auto" playsinline></audio>
+
+<section id="start">
+  <svg id="hero" viewBox="0 0 130 160" aria-hidden="true">
+    <defs><radialGradient id="hg" cx="45%" cy="35%" r="70%"><stop offset="0" stop-color="#e9e2ff"/><stop offset=".55" stop-color="#a98bff"/><stop offset="1" stop-color="#5a7dff"/></radialGradient></defs>
+    <g fill="none" stroke="#c8b8ff" stroke-width="5" stroke-linecap="round" opacity=".85">
+      <path d="M35 80 q-8 22 2 42 t-2 32"/><path d="M55 84 q8 22 -2 42 t2 28"/><path d="M75 84 q-8 22 2 42 t-2 28"/><path d="M95 80 q8 22 -2 42 t2 32"/>
+    </g>
+    <g class="b"><path d="M10 78 C8 10 122 10 120 78 Q105 90 92 82 Q78 92 65 84 Q52 92 38 82 Q25 90 10 78Z" fill="url(#hg)"/>
+      <ellipse cx="46" cy="52" rx="10" ry="12" fill="#fff"/><ellipse cx="84" cy="52" rx="10" ry="12" fill="#fff"/>
+      <ellipse cx="47" cy="54" rx="7" ry="9" fill="#2c2380"/><ellipse cx="83" cy="54" rx="7" ry="9" fill="#2c2380"/>
+      <circle cx="49" cy="50" r="3" fill="#fff"/><circle cx="85" cy="50" r="3" fill="#fff"/>
+      <path d="M56 66 Q65 78 74 66 Z" fill="#7a1f45"/><ellipse cx="34" cy="64" rx="7" ry="4" fill="#ff8fc8" opacity=".7"/><ellipse cx="96" cy="64" rx="7" ry="4" fill="#ff8fc8" opacity=".7"/></g>
+  </svg>
+  <h1>قنديل البحر الخالد</h1>
+  <p>بنفتح كاميرا جوالك، وبيطلع لك قنديل البحر يسبح قدامك ويعرّف عن نفسه. شغّل الصوت 🔊</p>
+  <button class="btn" id="go">ابدأ التجربة</button>
+  <small>حرّك الجوال حولك، واسحب بإصبعين عشان تكبّره أو تصغّره.</small>
+</section>
+
+<script>
+{
+/* ================= النص (فصحى) + تعابير الوجه لكل جملة ================= */
+const LINES = [
+  ["مرحبًا يا أصدقائي! أنا قنديل البحر الخالد.","excited"],
+  ["اسمي العلمي… توريتوبسيس دورني.","warm"],
+  ["أنا صغيرة جدًا… حجمي أقل من نصف سنتيمتر، تقريبًا بحجم ظفرك!","happy"],
+  ["جسمي شفاف كالزجاج، وتلك النقطة الحمراء في وسطي هي معدتي.","happy"],
+  ["أسبح بأن أفتح جسمي وأغلقه مثل المظلة، فأدفع الماء خلفي وأتقدم.","happy"],
+  ["أما هذه الخيوط الطويلة، فهي لوامسي، أصطاد بها طعامي الصغير من البحر.","warm"],
+  ["ولكن… لماذا يسمونني الخالد؟","curious"],
+  ["لأنني إذا كبرت أو مرضت أو أصبت، أستطيع أن أعود صغيرة من جديد، وأتحول إلى بوليب، كما بدأت!","excited"],
+  ["وأستطيع تكرار ذلك أكثر من مرة… وكأنني أبدأ حياتي من جديد.","happy"],
+  ["لكنني لست خالدة تمامًا، فقد تأكلني سمكة، أو يصيبني مرض.","soft"],
+  ["ولهذا يدرسني العلماء، ليفهموا أسرار تجدد الخلايا.","warm"],
+  ["سعدت بلقائكم! حافظوا على البحر نظيفًا… إلى اللقاء!","excited"]
+];
+/* أوقات بداية كل جملة بالثواني (تنحسب تلقائياً من طول الصوت إذا كانت فاضية) */
+let TIMES = [0.08,4.12,6.72,12.48,17.84,23.92,29.52,32.45,40.08,45.65,51.04,55.52]; /* من تفريغ الصوت كلمة بكلمة */
+
+const $ = id => document.getElementById(id);
+const cvs = $('gl');
+const gl = cvs.getContext('webgl', {alpha:true, premultipliedAlpha:true, antialias:true});
+if (!gl) $('note').textContent = 'جهازك ما يدعم الرسم ثلاثي الأبعاد (WebGL).';
+
+/* ================= مصفوفات ================= */
+const M = {
+  id(){const o=new Float32Array(16);o[0]=o[5]=o[10]=o[15]=1;return o},
+  mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s}return o},
+  persp(f,asp,n,fa){const t=1/Math.tan(f/2),o=new Float32Array(16);o[0]=t/asp;o[5]=t;o[10]=(fa+n)/(n-fa);o[11]=-1;o[14]=2*fa*n/(n-fa);return o},
+  T(x,y,z){const o=M.id();o[12]=x;o[13]=y;o[14]=z;return o},
+  S(x,y,z){const o=M.id();o[0]=x;o[5]=y===undefined?x:y;o[10]=z===undefined?x:z;return o},
+  R(x,y,z,a){const l=Math.hypot(x,y,z)||1;x/=l;y/=l;z/=l;const c=Math.cos(a),s=Math.sin(a),t=1-c,o=M.id();
+    o[0]=t*x*x+c;o[1]=t*x*y+s*z;o[2]=t*x*z-s*y;o[4]=t*x*y-s*z;o[5]=t*y*y+c;o[6]=t*y*z+s*x;o[8]=t*x*z+s*y;o[9]=t*y*z-s*x;o[10]=t*z*z+c;return o},
+  chain(...m){return m.reduce((a,b)=>M.mul(a,b))}
+};
+
+/* ================= شيدر الأجسام ================= */
+const BELL_GLSL = `
+vec3 bell(float u,float v,float C){
+  float uu=min(u,0.82);
+  float th=uu*1.62;
+  float r=sin(th), y=cos(th)*0.92+0.05;
+  if(u>0.82){ float k=(u-0.82)/0.18; r*=1.0-k*0.07; y-=k*0.26; }
+  r+=0.05*sin(v*22.0)*smoothstep(0.84,1.0,u)+0.025*sin(v*8.0)*smoothstep(0.3,0.8,u);
+  r*=1.0-C*0.17*u*u;
+  y+=C*0.08*u;
+  return vec3(r*cos(v),y,r*sin(v));
+}`;
+const VS = `
+attribute vec3 p;
+uniform mat4 uPV, uModel;
+uniform float uT, uC, uPh, uAmp;
+uniform mediump float uLay;
+uniform mediump float uMode;
+uniform vec3 uVel;
+varying vec3 vN, vW; varying float vH, vV;
+${BELL_GLSL}
+float h(float a){return fract(sin(a*12.9898)*43758.5453);}
+void main(){
+  vec3 pos, n;
+  vV=0.0;
+  if(uMode<0.5){
+    pos=bell(p.x,p.y,uC)*uLay;
+    vec3 du=bell(p.x+0.01,p.y,uC)*uLay-pos, dv=bell(p.x,p.y+0.01,uC)*uLay-pos;
+    n=normalize(cross(dv,du)); if(p.x<0.02) n=vec3(0.,1.,0.);
+    vH=p.x; vV=p.y;
+  } else if(uMode<1.5){
+    float typ=floor(p.x/100.0), a=p.x-typ*100.0, s=p.y, sd=p.z;
+    vec3 rad=vec3(cos(a),0.0,sin(a)), tan=vec3(-sin(a),0.0,cos(a));
+    vec3 base; float L, w, th;
+    float local=0.5-0.5*cos(uPh-s*2.6);       /* موجة الانقباض تنزل على طول اللامسة */
+    if(typ<0.5){ base=bell(1.0,a,uC)*0.93; L=1.35+0.7*h(a); w=0.012*(1.0-0.6*s); th=w; }
+    else if(typ<1.5){ base=bell(0.9,a,uC)*0.72; L=1.3+0.5*h(a+3.0); w=0.085*(1.0-0.55*s); th=0.012; }
+    else { base=vec3(cos(a)*0.16,0.02,sin(a)*0.16); L=1.05; w=0.11*(1.0-0.5*s); th=0.016; }
+    vec3 sway=vec3(sin(s*4.2-uT*1.8+a*3.0),0.0,cos(s*3.6-uT*1.5+a*2.0))*s*(0.2+uAmp*0.12);
+    vec3 flare=rad*s*(0.08+0.14*(1.0-local))*(typ<0.5?1.0:0.6);
+    vec3 c=base+vec3(0.0,-s*L*(1.0+max(uVel.y,0.0)*0.25),0.0)+sway+flare-vec3(uVel.x,0.0,uVel.z)*s*s*0.8;
+    if(typ>0.5){ /* أشرطة ملتوية ومكشكشة */
+      float tw=s*4.0+uT*0.6+a;
+      vec3 A=normalize(tan*cos(tw)+rad*sin(tw)), B=normalize(cross(vec3(0.,1.,0.),A));
+      float frill=1.0+0.25*sin(s*30.0+uT*2.0)*abs(cos(sd));
+      vec3 off=A*cos(sd)*w*frill+B*sin(sd)*th;
+      pos=c+off; n=normalize(B*sin(sd)+A*cos(sd)*0.3);
+    } else {
+      n=vec3(cos(sd),0.0,sin(sd)); pos=c+n*w;
+    }
+    vH=s; vV=typ;
+  } else {
+    pos=p; n=p; vH=0.0;
+  }
+  vec4 w4=uModel*vec4(pos,1.0);
+  vW=w4.xyz; vN=(uModel*vec4(n,0.0)).xyz;
+  gl_Position=uPV*w4;
+}`;
+const FS = `
+precision mediump float;
+uniform mediump float uMode;
+uniform float uGlow, uA;
+uniform mediump float uLay;
+uniform vec3 uCol, uEye, uTint;
+varying vec3 vN, vW; varying float vH, vV;
+void main(){
+  vec3 N=normalize(vN), V=normalize(uEye-vW);
+  float f=1.0-abs(dot(N,V));
+  if(uMode<0.5){
+    vec3 top=vec3(0.62,0.70,1.0), mid=vec3(0.62,0.45,1.0), rim=vec3(0.95,0.55,1.0);
+    vec3 c=mix(top,mid,smoothstep(0.0,0.6,vH)); c=mix(c,rim,smoothstep(0.7,1.0,vH));
+    float vein=0.08*smoothstep(0.75,1.0,sin(vV*8.0))*smoothstep(0.15,0.8,vH);
+    float spec=pow(max(dot(reflect(-V,N),normalize(vec3(-0.4,0.9,0.5))),0.0),24.0);
+    float a=(0.12+0.62*pow(f,1.8)+0.2*smoothstep(0.8,1.0,vH)+vein)*(uLay<0.9?0.55:1.0);
+    vec3 col=(c*uTint)*(0.55+0.9*f)+vec3(0.35,0.2,0.55)*uGlow*vH+spec*0.9;
+    gl_FragColor=vec4(col,a*uA);
+  } else if(uMode<1.5){
+    vec3 c=vV<0.5?mix(vec3(0.7,0.78,1.0),vec3(0.8,0.62,1.0),vH):mix(vec3(0.86,0.62,1.0),vec3(0.55,0.75,1.0),vH);
+    float a=(vV<0.5?0.4:0.5+0.35*f)*(1.0-0.75*vH);
+    gl_FragColor=vec4((c*uTint)*(0.75+0.6*f+uGlow*0.25),a*uA);
+  } else {
+    float l=0.55+0.45*max(dot(N,normalize(vec3(0.3,0.8,0.6))),0.0);
+    float spec=pow(max(dot(reflect(-V,N),normalize(vec3(-0.3,0.8,0.6))),0.0),30.0);
+    gl_FragColor=vec4(uCol*l+spec*0.35+pow(f,3.0)*0.15,uA);
+  }
+}`;
+/* ================= شيدر النقاط (فقاعات/لمعات) ================= */
+const PVS = `
+attribute vec4 q;
+uniform mat4 uPV, uModel;
+uniform float uT, uDpr, uKind, uH, uW;
+varying float vK; varying vec3 vC;
+float h(float a){return fract(sin(a*12.9898)*43758.5453);}
+void main(){
+  vec3 pos; float sz; vK=uKind; vC=vec3(1.0);
+  if(uKind<0.5){ /* فقاعات تطلع */
+    float sp=0.18+0.25*h(q.w);
+    pos=vec3(q.x*uW, mod(q.y*uH*2.0+uT*sp,uH*2.0)-uH, q.z*2.5-1.2);
+    pos.x+=sin(uT*1.3+q.w*20.0)*0.08;
+    sz=10.0+26.0*h(q.w+1.0);
+  } else if(uKind<1.5){ /* عوالق متوهجة */
+    pos=vec3(q.x*uW*1.1, q.y*uH, q.z*3.0-1.5)+vec3(sin(uT*0.3+q.w*9.0),cos(uT*0.25+q.w*7.0),sin(uT*0.2+q.w))*0.15;
+    sz=3.0+6.0*h(q.w+2.0);
+    vC=mix(vec3(0.55,0.85,1.0),vec3(1.0,0.6,0.95),h(q.w+5.0))*(0.6+0.4*sin(uT*2.0+q.w*30.0));
+  } else { /* نقاط مرسومة بالموديل: أضواء الحافة والمعدة */
+    pos=(uModel*vec4(q.xyz,1.0)).xyz; sz=q.w;
+    vC=uKind<2.5?vec3(0.8,0.75,1.0):vec3(1.0,0.35,0.6);
+  }
+  gl_Position=uPV*vec4(pos,1.0);
+  gl_PointSize=sz*uDpr*5.0/max(gl_Position.w,0.5);
+}`;
+const PFS = `
+precision mediump float;
+varying float vK; varying vec3 vC;
+void main(){
+  vec2 d=gl_PointCoord-0.5; float r=length(d);
+  if(r>0.5) discard;
+  if(vK<0.5){
+    float ring=smoothstep(0.5,0.42,r)*(0.12+0.8*smoothstep(0.3,0.47,r));
+    float hl=smoothstep(0.12,0.0,length(d-vec2(-0.16,-0.16)));
+    gl_FragColor=vec4(vec3(0.85,0.9,1.0)*(ring+hl),ring*0.6+hl);
+  } else {
+    float g=exp(-r*r*(vK>2.5?9.0:22.0));
+    gl_FragColor=vec4(vC*g,g);
+  }
+}`;
+
+let P, PP, U = {}, PU = {}, B = {};
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o}
+function prog(v,f){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw gl.getProgramInfoLog(p);return p}
+function buf(arr,idx,dyn){const b=gl.createBuffer(),T=idx?gl.ELEMENT_ARRAY_BUFFER:gl.ARRAY_BUFFER;gl.bindBuffer(T,b);gl.bufferData(T,arr,dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);return b}
+function grid(nu,nv,fn){const v=[],ix=[];for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++)v.push(...fn(i/nu,j/nv));
+  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=i*(nv+1)+j,b=a+nv+1;ix.push(a,b,a+1,b,b+1,a+1)}return{v,ix}}
+function mesh(g){return{vb:buf(new Float32Array(g.v)),ib:buf(new Uint16Array(g.ix),true),n:g.ix.length}}
+const PER_T = 24*5*6; /* عدد الفهارس لكل لامسة */
+function initGL(){
+  P=prog(VS,FS); PP=prog(PVS,PFS);
+  for(const k of ['uPV','uModel','uT','uC','uPh','uAmp','uLay','uMode','uVel','uGlow','uA','uCol','uEye','uTint'])U[k]=gl.getUniformLocation(P,k);
+  U.p=gl.getAttribLocation(P,'p');
+  for(const k of ['uPV','uModel','uT','uDpr','uKind','uH','uW'])PU[k]=gl.getUniformLocation(PP,k);
+  PU.q=gl.getAttribLocation(PP,'q');
+  B.bell=mesh(grid(34,72,(u,v)=>[u,v*Math.PI*2,0]));
+  const tv=[],ti=[],SEG=24,SID=5;
+  const addT=(code)=>{const o=tv.length/3;for(let i=0;i<=SEG;i++)for(let j=0;j<=SID;j++)tv.push(code,i/SEG,j/SID*Math.PI*2);
+    for(let i=0;i<SEG;i++)for(let j=0;j<SID;j++){const x=o+i*(SID+1)+j,y=x+SID+1;ti.push(x,y,x+1,y,y+1,x+1)}};
+  for(let k=0;k<36;k++)addT(((k*13)%36)/36*Math.PI*2);          /* خيوط رفيعة (مرتبة عشان أول 12 تكون موزعة) */
+  for(let k=0;k<10;k++)addT(100+k/10*Math.PI*2+0.3);              /* أشرطة عريضة */
+  for(let k=0;k<4;k++)addT(200+k/4*Math.PI*2+0.4);                /* أذرع فموية مكشكشة */
+  B.tent=mesh({v:tv,ix:ti});
+  B.sph=mesh(grid(14,22,(u,v)=>{const t=u*Math.PI,f=v*Math.PI*2;return[Math.sin(t)*Math.cos(f),Math.cos(t),Math.sin(t)*Math.sin(f)]}));
+  const rnd=()=>Math.random();
+  const pts=n=>{const a=[];for(let i=0;i<n;i++)a.push(rnd()*2-1,rnd(),rnd(),rnd()*100);return new Float32Array(a)};
+  B.bub={b:buf(pts(46)),n:46}; B.plk={b:buf(pts(170)),n:170};
+  B.rim={b:buf(new Float32Array(30*4),false,true),n:30};
+}
+function drawMesh(m,count){gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);gl.enableVertexAttribArray(U.p);gl.vertexAttribPointer(U.p,3,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);gl.drawElements(gl.TRIANGLES,count||m.n,gl.UNSIGNED_SHORT,0)}
+
+/* نفس معادلة الجرس بالجافاسكربت لتثبيت الوجه على السطح */
+function bellJS(u,v,C){const uu=Math.min(u,.82),th=uu*1.62;let r=Math.sin(th),y=Math.cos(th)*.92+.05;
+  if(u>.82){const k=(u-.82)/.18;r*=1-k*.07;y-=k*.26}r*=1-C*.17*u*u;y+=C*.08*u;return[r*Math.cos(v),y,r*Math.sin(v)]}
+
+/* ================= الحالة: سباحة القنديل (واقف دائماً) ================= */
+const J={pos:[0,.2,0],vel:[0,0,0],phase:0,C:0,ph:0,yaw:0,scaleMul:1,drift:0};
+const smooth=x=>x*x*(3-2*x);
+let amp=0, speaking=false, expr='happy', seg=-1;
+const FACE={excited:{eye:1.08,brow:.05,ang:.12,open:.9},happy:{eye:1,brow:0,ang:.1,open:.6},warm:{eye:.96,brow:-.01,ang:.05,open:.45},
+  curious:{eye:1.15,brow:.07,ang:-.05,open:.35},soft:{eye:.9,brow:-.02,ang:-.18,open:.35}};
+let face={eye:1,brow:0,ang:.1,open:.5};
+function swim(dt,t){
+  const P_=speaking?1.25:1.7, prevC=J.C;
+  J.phase=(J.phase+dt/P_*(1+amp*.6))%1;
+  const ph=J.phase; J.C=(ph<.3?smooth(ph/.3):1-smooth((ph-.3)/.7))*(.85+amp*.5);
+  J.ph=ph*Math.PI*2;
+  const dC=Math.max(0,J.C-prevC);
+  J.vel[1]+=dC*.9;                          /* دفعة لفوق وقت الانقباض */
+  J.vel[1]-=.12*dt;                          /* نزول بهدوء */
+  J.drift+=dt*.25;
+  const tx=Math.sin(J.drift)*.28, tz=Math.sin(J.drift*.7)*.25;
+  J.vel[0]+=(tx-J.pos[0])*dt*.6; J.vel[2]+=(tz-J.pos[2])*dt*.6;
+  const ty=.2; J.vel[1]+=(ty-J.pos[1])*dt*.9;
+  const drag=Math.exp(-1.4*dt); for(let i=0;i<3;i++){J.vel[i]*=drag;J.pos[i]+=J.vel[i]*dt}
+  const ty2=speaking?0:Math.sin(t*.4)*.35; J.yaw+=(ty2-J.yaw)*Math.min(1,dt*1.5);
+  const f=FACE[expr]||FACE.happy; for(const k in face)face[k]+=(f[k]-face[k])*Math.min(1,dt*4);
+}
+
+/* ================= سمك وقناديل صغيرة ================= */
+const FISH=[...Array(7)].map((_,i)=>({r:1.05+Math.random()*.55,y:-1.1+Math.random()*1.9,sp:(.25+Math.random()*.3)*(i%2?1:-1),a:Math.random()*6.3,
+  col:[[1,.55,.2],[1,.82,.25],[.35,.85,1],[1,.45,.6],[.6,1,.7],[1,.7,.3],[.55,.6,1]][i],s:.75+Math.random()*.5}));
+const MINI=[...Array(5)].map((_,i)=>({x:[-1,1,-.85,.9,.1][i],y:[1.35,1.05,-1.25,-1.45,1.75][i],z:[-1.2,-1.6,-.8,-1.1,-2][i],
+  s:[.26,.22,.2,.24,.18][i],ph:Math.random(),tint:[[1,.85,1.1],[.8,1,1.15],[1.1,.8,1],[.85,.9,1.2],[1,1,1]][i]}));
+
+/* ================= الكاميرا والحساسات ================= */
+let orient=null,orient0=null,yawOff=0,pitchOff=0;
+function onOrient(e){if(e.alpha==null)return;if(!orient0)orient0={a:e.alpha,b:e.beta};orient={a:e.alpha,b:e.beta}}
+function viewMatrix(){
+  if(orient){let da=orient.a-orient0.a;da=((da+540)%360)-180;const db=orient.b-orient0.b;
+    yawOff+=((Math.max(-40,Math.min(40,da))*Math.PI/180)-yawOff)*.15;pitchOff+=((Math.max(-30,Math.min(30,db))*Math.PI/180)-pitchOff)*.15}
+  return M.chain(M.R(1,0,0,pitchOff*.8),M.R(0,1,0,-yawOff*.8),M.T(0,0,-6));
+}
+
+/* ================= الرسم ================= */
+let W=0,H=0,last=0,blinkT=2,blink=1,dpr=1;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=cvs.width=innerWidth*dpr;H=cvs.height=innerHeight*dpr}
+addEventListener('resize',resize);resize();
+function setCommon(PV,t){gl.uniformMatrix4fv(U.uPV,false,PV);gl.uniform1f(U.uT,t);gl.uniform3f(U.uEye,Math.sin(yawOff)*6,0,6);gl.uniform3f(U.uTint,1,1,1)}
+function solid(model,col,a){gl.uniformMatrix4fv(U.uModel,false,model);gl.uniform3f(U.uCol,...col);gl.uniform1f(U.uA,a===undefined?1:a);drawMesh(B.sph)}
+function part(base,c,sx,sy,sz,rot){return M.chain(base,M.T(...c),rot||M.id(),M.S(sx,sy,sz))}
+function frame(ms){
+  requestAnimationFrame(frame);
+  const t=ms/1000,dt=Math.min(.05,t-last||.016);last=t;
+  updateNarration();
+  swim(dt,t);
+  blinkT-=dt;if(blinkT<0){blink=Math.max(.08,blink-dt*14);if(blink<=.08)blinkT=2.5+Math.random()*3}else blink=Math.min(1,blink+dt*10);
+  gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const asp=W/H, PV=M.mul(M.persp(45*Math.PI/180,asp,.1,60),viewMatrix());
+  const port=asp<1, sc=(port?.62:.82)*J.scaleMul, spread=port?Math.max(.7,asp*1.9):1.6;
+  const jm=M.chain(M.T(...J.pos),M.R(0,1,0,J.yaw),M.S(sc));
+
+  gl.useProgram(P);setCommon(PV,t);
+  gl.uniform1f(U.uC,J.C);gl.uniform1f(U.uPh,J.ph);gl.uniform1f(U.uAmp,amp);gl.uniform1f(U.uGlow,J.C*.6+amp);gl.uniform1f(U.uLay,1);
+  gl.uniform3f(U.uVel,J.vel[0],J.vel[1],J.vel[2]);
+
+  /* ---- أجسام معتمة: وجه، معدة، سمك ---- */
+  gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.uniform1f(U.uMode,2);
+    const C=J.C, look=[Math.sin(t*.7)*.5,Math.sin(t*.45)*.3];
+  for(const sg of[-1,1]){
+    const e=bellJS(.65,Math.PI/2+sg*.33,C), es=face.eye*1.05, bl=blink;
+    const ez=e[2]+.02;
+    solid(part(jm,[e[0],e[1],ez],.16*es,.19*es*bl,.07),[1,1,1]);
+    solid(part(jm,[e[0]+look[0]*.025,e[1]-.01+look[1]*.02,ez+.045],.12*es,.145*es*bl,.05),[.2,.18,.62]);
+    solid(part(jm,[e[0]+look[0]*.03,e[1]-.015+look[1]*.02,ez+.075],.065*es,.08*es*bl,.03),[.05,.04,.16]);
+    if(bl>.5){solid(part(jm,[e[0]+.035,e[1]+.05,ez+.11],.035,.035,.015),[1,1,1]);
+      solid(part(jm,[e[0]-.03,e[1]-.05,ez+.1],.018,.018,.01),[1,1,1])}
+    /* رموش */
+    for(let k=0;k<2;k++)solid(part(jm,[e[0]+sg*(.14+k*.035),e[1]+.12-k*.05,ez+.02],.045,.012,.012,M.R(0,0,1,sg*(.5+k*.35))),[.08,.05,.2]);
+    /* حواجب */
+    solid(part(jm,[e[0]+sg*.01,e[1]+.21*es+face.brow,ez-.01],.085,.014,.02,M.R(0,0,1,sg*face.ang)),[.25,.18,.5]);
+    /* خدود */
+    const ck=bellJS(.78,Math.PI/2+sg*.5,C);solid(part(jm,[ck[0],ck[1],ck[2]+.015],.075,.04,.02),[1,.55,.78]);
+  }
+  const m=bellJS(.8,Math.PI/2,C), open=face.open*(.35+.65*Math.min(1,amp*2.2))+(speaking?0:.15);
+  solid(part(jm,[m[0],m[1],m[2]+.02],.085-open*.01,.02+open*.065,.04),[.45,.07,.2]);
+  solid(part(jm,[m[0],m[1]-.012-open*.035,m[2]+.04],.05,.012+open*.022,.03),[1,.45,.6]);
+  /* سمك يلف حوالين */
+  for(const f of FISH){
+    f.a+=f.sp*dt;const fx=Math.cos(f.a)*f.r*spread,fz=Math.sin(f.a)*f.r*.9-.3,fy=f.y+Math.sin(t*.8+f.a)*.1;
+    const head=Math.atan2(Math.cos(f.a)*.9*f.sp,-Math.sin(f.a)*f.r*spread*f.sp);
+    const fb=M.chain(M.T(fx,fy,fz),M.R(0,1,0,head),M.S(.11*f.s));
+    solid(M.mul(fb,M.S(1,.5,.38)),f.col);
+    solid(M.chain(fb,M.T(-.95,0,0),M.R(0,1,0,Math.sin(t*12+f.a)*.5),M.S(.45,.42,.06)),f.col.map(x=>x*.85));
+    solid(M.chain(fb,M.T(.1,.38,0),M.S(.35,.22,.05)),f.col.map(x=>x*.9));
+    for(const zs of[-1,1]){solid(M.chain(fb,M.T(.55,.12,zs*.28),M.S(.13)),[1,1,1]);solid(M.chain(fb,M.T(.6,.12,zs*.36),M.S(.07)),[.05,.05,.1])}
+  }
+
+  /* ---- أجسام شفافة متوهجة ---- */
+  gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE);gl.depthMask(false);
+  gl.uniform1f(U.uA,1);
+  /* قناديل صغيرة */
+  for(const q of MINI){
+    q.ph=(q.ph+dt/1.4)%1;const qc=q.ph<.3?smooth(q.ph/.3):1-smooth((q.ph-.3)/.7);
+    const mm=M.chain(M.T(q.x*spread,q.y+Math.sin(t*.5+q.x)*.12,q.z),M.S(q.s));
+    gl.uniformMatrix4fv(U.uModel,false,mm);gl.uniform1f(U.uC,qc);gl.uniform1f(U.uPh,q.ph*6.283);gl.uniform1f(U.uAmp,0);
+    gl.uniform3f(U.uVel,0,0,0);gl.uniform3f(U.uTint,...q.tint);gl.uniform1f(U.uGlow,qc*.5);
+    gl.uniform1f(U.uMode,1);drawMesh(B.tent,12*PER_T);
+    gl.uniform1f(U.uMode,0);gl.uniform1f(U.uLay,1);drawMesh(B.bell);
+  }
+  /* القنديل الرئيسي */
+  gl.uniformMatrix4fv(U.uModel,false,jm);gl.uniform3f(U.uTint,1,1,1);
+  gl.uniform1f(U.uC,J.C);gl.uniform1f(U.uPh,J.ph);gl.uniform1f(U.uAmp,amp);gl.uniform1f(U.uGlow,J.C*.6+amp);
+  gl.uniform3f(U.uVel,J.vel[0],J.vel[1],J.vel[2]);
+  gl.uniform1f(U.uMode,1);drawMesh(B.tent);
+  gl.uniform1f(U.uMode,0);gl.uniform1f(U.uLay,.8);drawMesh(B.bell);
+  gl.uniform1f(U.uLay,1);drawMesh(B.bell);
+
+  /* ---- نقاط: فقاعات، لمعات، أضواء الحافة ---- */
+  gl.useProgram(PP);gl.uniformMatrix4fv(PU.uPV,false,PV);gl.uniform1f(PU.uT,t);gl.uniform1f(PU.uDpr,dpr);
+  gl.uniform1f(PU.uH,2.6);gl.uniform1f(PU.uW,spread*1.2);
+  const pts=(o,k)=>{gl.uniform1f(PU.uKind,k);gl.bindBuffer(gl.ARRAY_BUFFER,o.b);gl.enableVertexAttribArray(PU.q);gl.vertexAttribPointer(PU.q,4,gl.FLOAT,false,0,0);gl.drawArrays(gl.POINTS,0,o.n)};
+  pts(B.plk,1);pts(B.bub,0);
+  const rim=new Float32Array(30*4);
+  for(let i=0;i<30;i++){const v=i/30*Math.PI*2,r=bellJS(1,v,C);rim.set([r[0]*1.01,r[1],r[2]*1.01,4+2.5*Math.sin(t*3+i)+amp*5],i*4)}
+  gl.bindBuffer(gl.ARRAY_BUFFER,B.rim.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,rim);
+  gl.uniformMatrix4fv(PU.uModel,false,jm);pts(B.rim,2);
+  /* توهج المعدة */
+  if(!B.core){B.core={b:buf(new Float32Array([0,.28,0,60]),false,true),n:1}}
+  gl.bindBuffer(gl.ARRAY_BUFFER,B.core.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,new Float32Array([0,.42+C*.04,0,(70+amp*45)*sc]));pts(B.core,3);
+}
+
+/* ================= الصوت المسجّل + المزامنة ================= */
+const nar=$('nar'); let actx=null, analyser=null, tdata=null, haveAudio=false, muted=false, ttsTok=0, ttsAmpT=0;
+async function findAudio(){
+  const tryUrl=async u=>{try{const r=await fetch(u,{method:'HEAD'});return r.ok?u:null}catch(e){return null}};
+  let u=await tryUrl('content%20(2).mp3')||await tryUrl('content.mp3')||await tryUrl('narration.mp3');
+  if(!u){try{const r=await fetch('https://api.github.com/repos/sabaher23mohammed-beep/qindeel/contents/');
+    if(r.ok){const f=(await r.json()).find(x=>/\.(mp3|m4a|wav|ogg)$/i.test(x.name));if(f)u=encodeURIComponent(f.name)}}catch(e){}}
+  if(u){nar.src=u;haveAudio=true}
+}
+const audioReady=findAudio();
+function buildTimes(dur){
+  const w=LINES.map(l=>l[0].length+14),tot=w.reduce((a,b)=>a+b,0);let acc=.25;
+  TIMES=w.map(x=>{const s=acc;acc+=x/tot*(dur-.4);return s});
+}
+/* صوت البحر: هدير خفيف + فقاعات (مولّد بالمتصفح) */
+let amb=null;
+function startAmbience(){
+  if(!actx||amb)return;
+  try{
+    const len=actx.sampleRate*4,nb=actx.createBuffer(1,len,actx.sampleRate),d=nb.getChannelData(0);let l=0;
+    for(let i=0;i<len;i++){const w=Math.random()*2-1;l=(l+.02*w)/1.02;d[i]=l*3.2}
+    const src=actx.createBufferSource();src.buffer=nb;src.loop=true;
+    const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;
+    const g=actx.createGain();g.gain.value=0;src.connect(lp);lp.connect(g);g.connect(actx.destination);src.start();
+    g.gain.linearRampToValueAtTime(.16,actx.currentTime+2);
+    amb={g};
+    const bloop=()=>{if(!amb)return;if(!muted){const o=actx.createOscillator(),gg=actx.createGain(),t0=actx.currentTime,f=300+Math.random()*500;
+      o.type='sine';o.frequency.setValueAtTime(f,t0);o.frequency.exponentialRampToValueAtTime(f*2.6,t0+.09);
+      gg.gain.setValueAtTime(0,t0);gg.gain.linearRampToValueAtTime(.05+Math.random()*.05,t0+.01);gg.gain.exponentialRampToValueAtTime(.0005,t0+.14);
+      o.connect(gg);gg.connect(actx.destination);o.start(t0);o.stop(t0+.16)}
+      setTimeout(bloop,250+Math.random()*1600)};
+    bloop();
+  }catch(e){}
+}
+function setupAnalyser(){
+  if(actx)return;
+  try{actx=new (window.AudioContext||window.webkitAudioContext)();const src=actx.createMediaElementSource(nar);
+    analyser=actx.createAnalyser();analyser.fftSize=512;tdata=new Uint8Array(analyser.fftSize);src.connect(analyser);analyser.connect(actx.destination)}catch(e){analyser=null}
+  startAmbience();
+}
+function updateNarration(){
+  let a=0;
+  if(haveAudio&&!nar.paused&&!nar.ended){
+    speaking=true;
+    if(analyser){analyser.getByteTimeDomainData(tdata);let s=0;for(let i=0;i<tdata.length;i+=2){const v=(tdata[i]-128)/128;s+=v*v}a=Math.min(1,Math.sqrt(s/(tdata.length/2))*4.5)}
+    else a=.35+.3*Math.sin(performance.now()/90);
+    if(!TIMES&&isFinite(nar.duration))buildTimes(nar.duration);
+    if(TIMES){let i=0;while(i+1<TIMES.length&&nar.currentTime>=TIMES[i+1])i++;if(i!==seg){seg=i;$('cap').textContent=LINES[i][0];expr=LINES[i][1]}}
+  } else if(ttsAmpT>performance.now()){speaking=true;a=.3+.35*Math.abs(Math.sin(performance.now()/110))}
+  else {speaking=false;if(haveAudio&&nar.ended&&seg!==-2){seg=-2;expr='happy';$('cap').classList.add('dim')}}
+  amp+=(a-amp)*.35;
+}
+async function speak(){
+  $('cap').classList.remove('dim');seg=-1;ttsTok++;
+  try{speechSynthesis.cancel()}catch(e){}
+  await audioReady;
+  if(haveAudio){
+    setupAnalyser();try{if(actx&&actx.state==='suspended')await actx.resume()}catch(e){}
+    nar.muted=muted;nar.currentTime=0;
+    try{await nar.play()}catch(e){$('note').textContent='اضغط "أعيدي الشرح" لتشغيل الصوت.'}
+    return;
+  }
+  ttsFallback();
+}
+async function ttsFallback(){
+  const tok=ttsTok;
+  if(muted||!('speechSynthesis'in window)){let i=0;const nx=()=>{if(tok!==ttsTok||i>=LINES.length)return;const l=LINES[i++];$('cap').textContent=l[0];expr=l[1];ttsAmpT=performance.now()+l[0].length*65;setTimeout(nx,1300+l[0].length*70)};nx();return}
+  const vs=await new Promise(r=>{let v=speechSynthesis.getVoices();if(v.length)return r(v);speechSynthesis.onvoiceschanged=()=>r(speechSynthesis.getVoices());setTimeout(()=>r(speechSynthesis.getVoices()),1500)});
+  const voice=vs.find(x=>/^ar/i.test(x.lang)&&/female|hala|laila|zariyah|salma|mariam/i.test(x.name))||vs.find(x=>/^ar/i.test(x.lang));
+  LINES.forEach(([l,e])=>{const u=new SpeechSynthesisUtterance(l);u.lang='ar-SA';if(voice)u.voice=voice;u.rate=.9;u.pitch=1.15;
+    u.onstart=()=>{if(tok!==ttsTok)return;$('cap').textContent=l;expr=e;ttsAmpT=performance.now()+l.length*75};speechSynthesis.speak(u)});
+}
+
+/* ================= الكاميرا ================= */
+async function startCam(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('note').textContent='افتح الرابط من سفاري أو كروم عشان تشتغل الكاميرا.';return}
+  try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+    $('cam').srcObject=st;await $('cam').play().catch(()=>{})}
+  catch(e){$('note').textContent='ما قدرنا نفتح الكاميرا. اسمح للمتصفح بالكاميرا وحدّث الصفحة.'}
+}
+async function startOrient(){
+  try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){if(await DeviceOrientationEvent.requestPermission()!=='granted')return}
+    addEventListener('deviceorientation',onOrient)}catch(e){}
+}
+
+/* ================= اللمس ================= */
+const ptr=new Map();let pinch0=0,scale0=1,moved=false;
+cvs.addEventListener('pointerdown',e=>{ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=false;
+  if(ptr.size===2){const[a,b]=[...ptr.values()];pinch0=Math.hypot(a[0]-b[0],a[1]-b[1]);scale0=J.scaleMul}});
+cvs.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const o=ptr.get(e.pointerId);
+  if(Math.hypot(o[0]-e.clientX,o[1]-e.clientY)>8)moved=true;ptr.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptr.size===2&&pinch0){const[a,b]=[...ptr.values()];J.scaleMul=Math.max(.5,Math.min(2.2,scale0*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch0))}});
+const up=e=>{const tap=ptr.size===1&&!moved;ptr.delete(e.pointerId);if(ptr.size<2)pinch0=0;if(tap&&e.type==='pointerup')speak()};
+cvs.addEventListener('pointerup',up);cvs.addEventListener('pointercancel',up);
+
+/* ================= الأزرار ================= */
+$('go').onclick=()=>{$('start').style.display='none';speak();startCam();startOrient()};
+$('replay').onclick=speak;
+$('mute').onclick=()=>{muted=!muted;nar.muted=muted;if(amb)amb.g.gain.value=muted?0:.16;$('mute').textContent=muted?'🔇 بدون صوت':'🔊 الصوت';if(muted){try{speechSynthesis.cancel()}catch(e){}}};
+
+if(gl){try{initGL();requestAnimationFrame(frame)}catch(err){$('note').textContent='صار خطأ بالرسم: '+err;console.error(err)}}
+}
+</script>
+</body>
+</html>
